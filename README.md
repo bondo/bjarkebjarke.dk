@@ -1,7 +1,7 @@
 # bjarkebjarke.dk
 
 Placeholder front page for [BjarkeBjarke.dk](https://bjarkebjarke.dk), served by GitHub Pages
-from the root of the `gh-pages` branch.
+from the root of the `main` branch.
 
 ## DNS
 
