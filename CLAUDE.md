@@ -31,7 +31,8 @@ records); keep it there rather than copying it here.
   implementer, then has the change reviewed.
 - An independent reviewer subagent reviews every change before the pull request goes to the owner. Give it a fresh
   context: the pull request goal and the diff (`git fetch origin +refs/heads/main:refs/remotes/origin/main`, then
-  `git diff origin/main...HEAD`), not the implementer's reasoning or conclusions.
+  `git diff origin/main...HEAD`), not the implementer's reasoning or conclusions. If `git diff` reports no merge base
+  (shallow clone), deepen the fetch first: `git fetch --depth 50 origin <branch> main`.
   The reviewer only reports findings; it does not edit or push.
 - The implementer fixes the findings, then a fresh reviewer reviews again. Repeat until no finding is above nit level.
   After 3 rounds with findings still above nit, stop and take the remaining findings to the owner.
@@ -40,12 +41,13 @@ records); keep it there rather than copying it here.
 - The pull request description says what changed and why, and how it was tested and reviewed.
 - Wait for CI to pass on the pull request's head commit before handing it over. Check it with
   `gh api repos/bondo/bjarkebjarke.dk/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'`
-  (every run `completed success`). If CI fails, fix it (test-first) and check again.
+  CI passes only when there is at least one run named `test` and every run is `completed success`. An empty list does
+  not pass; while any run is not `completed`, wait and check again. If CI fails, fix it (test-first) and check again.
 - Hand the owner the pull request link. The owner merges it; agents never merge.
 - One concern per pull request.
-- Prerequisites: Node 22 (what CI uses) and `python3` (the test web server). On a fresh Linux machine use
-  `npx playwright install --with-deps chromium`.
-- Run the tests before pushing: `npm ci`, `npx playwright install chromium` (first time only), then `npm test`.
+- Prerequisites: Node 22 (what CI uses) and `python3` (the test web server).
+- Run the tests before pushing: `npm ci`, then `npx playwright install chromium` (first time only; on a fresh Linux
+  machine add `--with-deps`), then `npm test`.
   CI must be green before a pull request is ready.
 - `node_modules/`, `test-results/` and `playwright-report/` are git-ignored. Never commit them.
 - `@playwright/test` is pinned to an exact version. Change it only on purpose, and update `package-lock.json` with it.
@@ -96,4 +98,4 @@ links to the "projects link to the right places" test, and ask the owner where i
 - All links in the page content are absolute `https://` URLs.
 - No external scripts, fonts or trackers. Keep everything inline in `index.html` unless the owner asks otherwise.
 - When you change how the page looks, take screenshots at phone and desktop width in both languages and show them
-  to the owner.
+  to the owner directly. Save them outside the repo (a temp or scratch directory) and never commit them.
