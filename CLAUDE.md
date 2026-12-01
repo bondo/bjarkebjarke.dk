@@ -23,7 +23,17 @@ and `www` as a `CNAME` to `bondo.github.io`.
 
 ## Workflow
 
-- Work on a branch and open a pull request. Do not push to `main`; merging is the owner's call.
+- Work on a branch. Do not push to `main`.
+- An implementer subagent makes the change, not the main session. The main session coordinates: it briefs the
+  implementer, then has the change reviewed.
+- An independent reviewer subagent reviews every change before the pull request goes to the owner. Give it a fresh
+  context: the pull request goal and the diff (`git diff main...HEAD`), not the implementer's reasoning or conclusions.
+  The reviewer only reports findings; it does not edit or push.
+- The implementer fixes the findings, then a fresh reviewer reviews again. Repeat until no finding is above nit level.
+- The agent opens the pull request itself, with `gh api repos/bondo/bjarkebjarke.dk/pulls -X POST ...` (only `gh api`
+  REST works here, not `gh pr`). The owner never has to open one.
+- The pull request description says what changed and why, and how it was tested and reviewed.
+- Hand the owner the pull request link. The owner merges it once CI is green; agents never merge.
 - One concern per pull request.
 - Run the tests before pushing: `npm ci`, `npx playwright install chromium` (first time only), then `npm test`.
   CI must be green before a pull request is ready.
