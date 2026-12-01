@@ -32,12 +32,14 @@ records); keep it there rather than copying it here.
 - An independent reviewer subagent reviews every change before the pull request goes to the owner. Give it a fresh
   context: the pull request goal and the diff (`git fetch origin +refs/heads/main:refs/remotes/origin/main`, then
   `git diff origin/main...HEAD`), not the implementer's reasoning or conclusions. If `git diff` reports no merge base
-  (shallow clone), deepen the fetch first: `git fetch --depth 50 origin <branch> main`.
+  (shallow clone), deepen the fetch first:
+  `git fetch --depth 50 origin +refs/heads/main:refs/remotes/origin/main +refs/heads/<branch>:refs/remotes/origin/<branch>`.
   The reviewer only reports findings; it does not edit or push.
 - The implementer fixes the findings, then a fresh reviewer reviews again. Repeat until no finding is above nit level.
   After 3 rounds with findings still above nit, stop and take the remaining findings to the owner.
 - The agent opens the pull request itself (only `gh api` REST works here, not `gh pr`). The owner never has to open one:
-  `gh api repos/bondo/bjarkebjarke.dk/pulls -X POST -f title=... -f head=<branch> -f base=main -f body=...`
+  `gh api repos/bondo/bjarkebjarke.dk/pulls -X POST -f title=... -f head=<branch> -f base=main -F body=@<file>`.
+  Write the Markdown body to a temp file outside the repo and pass it with `-F body=@<file>`.
 - The pull request description says what changed and why, and how it was tested and reviewed.
 - Wait for CI to pass on the pull request's head commit before handing it over. Check it with
   `gh api repos/bondo/bjarkebjarke.dk/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'`
