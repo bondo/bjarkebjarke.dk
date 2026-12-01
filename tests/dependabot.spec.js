@@ -96,5 +96,8 @@ test("the Dependabot parser rejects groups without a * pattern", () => {
   expect(entry(["    groups:", "      all:", "        patterns: []"]).wildcardGroup).toBe(false);
   expect(entry(["    groups:", "      all:", '        patterns: ["@playwright/*"]']).wildcardGroup).toBe(false);
   expect(entry(["    groups:", "      all:", '        patterns: ["*"]']).wildcardGroup).toBe(true);
+  expect(
+    entry(["    groups:", "      all:", '        patterns: ["@playwright/*"]', '        exclude-patterns: ["*"]']).wildcardGroup,
+  ).toBe(false);
   expect(entry(["    commit-message:", "      prefix: deps"]).wildcardGroup).toBe(false);
 });
