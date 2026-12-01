@@ -11,30 +11,40 @@ unless the owner asks for one.
 | `index.html` | The whole site: markup, CSS and a little inline JavaScript. |
 | `CNAME` | `bjarkebjarke.dk`, the custom domain for GitHub Pages. Do not change or remove it. |
 | `.nojekyll` | Tells Pages to serve files as they are. Keep it. |
+| `README.md` | Public readme: what the site is, DNS setup, how to run the tests. |
 | `tests/` | Playwright tests (`language.spec.js`, `content.spec.js`). |
 | `playwright.config.js` | Serves the repo root with `python3 -m http.server 4173` and runs the tests in Chromium. |
+| `package.json`, `package-lock.json` | The test dependency (`@playwright/test`) and the `npm test` script. |
+| `.gitignore` | Keeps `node_modules/`, `test-results/` and `playwright-report/` out of git. |
 | `.github/workflows/test.yml` | Runs `npm test` on every pull request and on pushes to `main`. |
 
 Pages publishes the root of `main`. **Everything committed is public on the site**, tests and this file included,
 so never commit secrets, private notes or personal details beyond what the page already shows.
 
-DNS is managed at the registrar, not in this repo: `A` records for `185.199.108.153`–`185.199.111.153` on the apex
-and `www` as a `CNAME` to `bondo.github.io`.
+DNS is managed at the registrar, not in this repo. `README.md` has the full record list (including the optional `AAAA`
+records); keep it there rather than copying it here.
 
 ## Workflow
 
-- Work on a branch. Do not push to `main`.
+- Work on a branch. Do not push to `main`, and do not force-push.
 - An implementer subagent makes the change, not the main session. The main session coordinates: it briefs the
   implementer, then has the change reviewed.
 - An independent reviewer subagent reviews every change before the pull request goes to the owner. Give it a fresh
-  context: the pull request goal and the diff (`git diff main...HEAD`), not the implementer's reasoning or conclusions.
+  context: the pull request goal and the diff (`git fetch origin +refs/heads/main:refs/remotes/origin/main`, then
+  `git diff origin/main...HEAD`), not the implementer's reasoning or conclusions.
   The reviewer only reports findings; it does not edit or push.
 - The implementer fixes the findings, then a fresh reviewer reviews again. Repeat until no finding is above nit level.
-- The agent opens the pull request itself, with `gh api repos/bondo/bjarkebjarke.dk/pulls -X POST ...` (only `gh api`
-  REST works here, not `gh pr`). The owner never has to open one.
+  After 3 rounds with findings still above nit, stop and take the remaining findings to the owner.
+- The agent opens the pull request itself (only `gh api` REST works here, not `gh pr`). The owner never has to open one:
+  `gh api repos/bondo/bjarkebjarke.dk/pulls -X POST -f title=... -f head=<branch> -f base=main -f body=...`
 - The pull request description says what changed and why, and how it was tested and reviewed.
-- Hand the owner the pull request link. The owner merges it once CI is green; agents never merge.
+- Wait for CI to pass on the pull request's head commit before handing it over. Check it with
+  `gh api repos/bondo/bjarkebjarke.dk/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'`
+  (every run `completed success`). If CI fails, fix it (test-first) and check again.
+- Hand the owner the pull request link. The owner merges it; agents never merge.
 - One concern per pull request.
+- Prerequisites: Node 22 (what CI uses) and `python3` (the test web server). On a fresh Linux machine use
+  `npx playwright install --with-deps chromium`.
 - Run the tests before pushing: `npm ci`, `npx playwright install chromium` (first time only), then `npm test`.
   CI must be green before a pull request is ready.
 - `node_modules/`, `test-results/` and `playwright-report/` are git-ignored. Never commit them.
@@ -44,7 +54,8 @@ and `www` as a `CNAME` to `bondo.github.io`.
 
 - Fix a bug by first adding a test that fails for the right reason, then the fix. Commit the failing test first.
 - Every new behaviour gets a test, including the negative cases (bad input, blocked storage, JavaScript off).
-- After writing a test, break the page on purpose once and confirm the test fails. A test that cannot fail is useless.
+- After writing a test, break the page on purpose once, locally, and confirm the test fails. Revert
+  the break before committing: everything committed goes live. A test that cannot fail is useless.
 - Do not skip, weaken or delete a test to get green. If a test is wrong, say so in the pull request.
 - Fonts differ between machines: `system-ui` is Inter in some environments and DejaVu Sans on the Ubuntu CI runner.
   Layout tests therefore run with the default font and with wide fallbacks (DejaVu Sans, monospace). A layout that only
@@ -82,7 +93,7 @@ links to the "projects link to the right places" test, and ask the owner where i
   not literal colours, and check both light and dark mode.
 - 16px side gutter; the page must never scroll sideways, from 320px phones up. The heading scales with the viewport
   so "BjarkeBjarke.dk" fits in the widest fonts.
-- All links are absolute `https://` URLs.
+- All links in the page content are absolute `https://` URLs.
 - No external scripts, fonts or trackers. Keep everything inline in `index.html` unless the owner asks otherwise.
 - When you change how the page looks, take screenshots at phone and desktop width in both languages and show them
   to the owner.
