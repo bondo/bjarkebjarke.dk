@@ -12,11 +12,12 @@ unless the owner asks for one.
 | `CNAME` | `bjarkebjarke.dk`, the custom domain for GitHub Pages. Do not change or remove it. |
 | `.nojekyll` | Tells Pages to serve files as they are. Keep it. |
 | `README.md` | Public readme: what the site is, DNS setup, how to run the tests. |
-| `tests/` | Playwright tests (`language.spec.js`, `content.spec.js`). |
+| `tests/` | Playwright tests (`language.spec.js`, `content.spec.js`, `dependabot.spec.js`). |
 | `playwright.config.js` | Serves the repo root with `python3 -m http.server 4173` and runs the tests in Chromium. |
 | `package.json`, `package-lock.json` | The test dependency (`@playwright/test`) and the `npm test` script. |
 | `.gitignore` | Keeps `node_modules/`, `test-results/` and `playwright-report/` out of git. |
 | `.github/workflows/test.yml` | Runs `npm test` on every pull request and on pushes to `main`. |
+| `.github/dependabot.yml` | Weekly Dependabot updates for npm and GitHub Actions, one grouped PR per ecosystem. |
 
 Pages publishes the root of `main`. **Everything committed is public on the site**, tests and this file included,
 so never commit secrets, private notes or personal details beyond what the page already shows.
@@ -53,6 +54,7 @@ records); keep it there rather than copying it here.
   CI must be green before a pull request is ready.
 - `node_modules/`, `test-results/` and `playwright-report/` are git-ignored. Never commit them.
 - `@playwright/test` is pinned to an exact version. Change it only on purpose, and update `package-lock.json` with it.
+- Dependabot opens weekly update pull requests for npm and GitHub Actions; the owner merges them once CI passes.
 
 ## Tests
 
