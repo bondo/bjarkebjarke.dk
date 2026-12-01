@@ -1,0 +1,78 @@
+# CLAUDE.md: how to work on bjarkebjarke.dk
+
+Personal site for BjarkeBjarke.dk: one static page listing the owner's projects, in Danish and English.
+Hosted for free on GitHub Pages. There is no build step, framework or bundler, and the site should stay that way
+unless the owner asks for one.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole site: markup, CSS and a little inline JavaScript. |
+| `CNAME` | `bjarkebjarke.dk`, the custom domain for GitHub Pages. Do not change or remove it. |
+| `.nojekyll` | Tells Pages to serve files as they are. Keep it. |
+| `tests/` | Playwright tests (`language.spec.js`, `content.spec.js`). |
+| `playwright.config.js` | Serves the repo root with `python3 -m http.server 4173` and runs the tests in Chromium. |
+| `.github/workflows/test.yml` | Runs `npm test` on every pull request and on pushes to `main`. |
+
+Pages publishes the root of `main`. **Everything committed is public on the site**, tests and this file included,
+so never commit secrets, private notes or personal details beyond what the page already shows.
+
+DNS is managed at the registrar, not in this repo: `A` records for `185.199.108.153`–`185.199.111.153` on the apex
+and `www` as a `CNAME` to `bondo.github.io`.
+
+## Workflow
+
+- Work on a branch and open a pull request. Do not push to `main`; merging is the owner's call.
+- One concern per pull request.
+- Run the tests before pushing: `npm ci`, `npx playwright install chromium` (first time only), then `npm test`.
+  CI must be green before a pull request is ready.
+- `node_modules/`, `test-results/` and `playwright-report/` are git-ignored. Never commit them.
+- `@playwright/test` is pinned to an exact version. Change it only on purpose, and update `package-lock.json` with it.
+
+## Tests
+
+- Fix a bug by first adding a test that fails for the right reason, then the fix. Commit the failing test first.
+- Every new behaviour gets a test, including the negative cases (bad input, blocked storage, JavaScript off).
+- After writing a test, break the page on purpose once and confirm the test fails. A test that cannot fail is useless.
+- Do not skip, weaken or delete a test to get green. If a test is wrong, say so in the pull request.
+- Fonts differ between machines: `system-ui` is Inter in some environments and DejaVu Sans on the Ubuntu CI runner.
+  Layout tests therefore run with the default font and with wide fallbacks (DejaVu Sans, monospace). A layout that only
+  fits in one font is a bug.
+
+## Content and language
+
+- Every visible text exists in both Danish and English, as sibling elements with `lang="da"` and `lang="en"`:
+  `<p lang="da">…</p><p lang="en">…</p>`, or `<span>`s inside links and headings. CSS hides the language not chosen.
+  Names that are the same in both languages (project names, tech tags, domain names) are written once without `lang`.
+- Do not put `lang` on elements that must always be visible, such as the DA/EN buttons: the hiding rule would hide them.
+- Language choice, in order: `?lang=da|en`, then the visitor's saved choice (`localStorage` key `lang`), then the browser
+  language (Danish for `da`, `nb`, `nn`, `no`, `sv`, otherwise English). Without JavaScript the page is Danish.
+  All `localStorage` access is wrapped in `try`/`catch`; the page must work when storage is blocked.
+- Write the Danish yourself in natural Danish; do not leave English placeholders. Have the owner check new Danish text.
+- Never invent what a project does. Read its repository (README, manifests, code) or ask the owner.
+
+## Projects
+
+Listed in this order, unless the owner changes it:
+
+1. **Tally**: https://tally.bjarkebjarke.dk, source https://github.com/bondo/tally. Shared household lists for Android,
+   in English and Danish. Kotlin, Jetpack Compose, Firebase.
+2. **Dungeons and Diagrams**: https://dnd.bjarkebjarke.dk, source https://github.com/bondo/dnd-rs. A Rust version of the
+   Dungeons and Diagrams logic puzzle with its own level generator and solver; web, desktop and Android builds. Rust, Bevy,
+   WebAssembly.
+
+Each project is one `<li>` card in `main ul`: an `<h3>` with the name (linked to the live site when there is one), a
+description in both languages, a `.tags` row and a `.links` row. Add new projects by copying an existing card, add their
+links to the "projects link to the right places" test, and ask the owner where in the order they go.
+
+## Design rules
+
+- Colours are CSS custom properties on `:root`, redefined under `@media (prefers-color-scheme: dark)`. Use the tokens,
+  not literal colours, and check both light and dark mode.
+- 16px side gutter; the page must never scroll sideways, from 320px phones up. The heading scales with the viewport
+  so "BjarkeBjarke.dk" fits in the widest fonts.
+- All links are absolute `https://` URLs.
+- No external scripts, fonts or trackers. Keep everything inline in `index.html` unless the owner asks otherwise.
+- When you change how the page looks, take screenshots at phone and desktop width in both languages and show them
+  to the owner.
