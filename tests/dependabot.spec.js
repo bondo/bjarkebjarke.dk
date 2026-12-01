@@ -1,49 +1,29 @@
 // @ts-check
+// Checks this repo's own .github/dependabot.yml with plain regexes (no YAML library). It expects ordinary
+// block-style YAML: `updates:` at column 0, its entries as indented `- ` list items, one key per line.
+// Other layouts (column-0 list items, flow style) are not supported; keep the config in that style.
 const fs = require("node:fs");
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 
 const configPath = path.join(__dirname, "..", ".github", "dependabot.yml");
 
-const indentOf = (line) => line.length - line.trimStart().length;
-const stripComment = (line) => line.replace(/\s+#.*$/, "").replace(/^\s*#.*$/, "");
-const scalar = (value) => value?.trim().replace(/^["']|["']$/g, "");
-
-// The lines nested under the first `key:` line in `lines` (deeper indentation than the key).
-function childLines(lines, key) {
-  const start = lines.findIndex((l) => new RegExp(`^\\s*${key}:`).test(l));
-  if (start < 0) return [];
-  const own = indentOf(lines[start]);
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => l.trim() && indentOf(l) <= own);
-  return end < 0 ? rest : rest.slice(0, end);
-}
-
-// Parses the `updates:` list into one object per entry, using indentation only (no YAML library).
-// List-item dashes are turned into spaces so every key of an entry sits at the same indentation.
+// One object per `updates:` entry. Entries are split at `- ` items with the first item's indentation,
+// so nested lists (such as `patterns:` items) stay inside their entry; keys may come in any order.
 function updateEntries(text) {
-  const lines = text.split("\n").map(stripComment);
-  const updates = childLines(lines, "updates").filter((l) => l.trim());
-  const itemIndent = updates.length ? indentOf(updates[0]) : 0;
-  const entries = [];
-  for (const line of updates) {
-    if (indentOf(line) === itemIndent && line.trimStart().startsWith("- ")) entries.push([]);
-    entries.at(-1)?.push(indentOf(line) === itemIndent ? line.replace("- ", "  ") : line);
-  }
-  return entries.map((entry) => {
-    const valueIn = (lines, key, indent) =>
-      scalar(lines.find((l) => indentOf(l) === indent && l.trim().startsWith(`${key}:`))?.split(/:(.*)/)[1]);
-    const schedule = childLines(entry, "schedule");
-    const groups = childLines(entry, "groups").join("\n") + "\n";
-    // `patterns: ["*", ...]` inline, or a block list with a `- "*"` item.
-    const wildcard = /patterns:\s*(\[[^\]]*["']\*["'][^\]]*\]|\n(\s*-.*\n)*?\s*-\s*["']\*["'])/;
-    return {
-      ecosystem: valueIn(entry, "package-ecosystem", itemIndent + 2),
-      directory: valueIn(entry, "directory", itemIndent + 2),
-      interval: valueIn(schedule, "interval", schedule.length ? indentOf(schedule[0]) : 0),
-      wildcardGroup: wildcard.test(groups),
-    };
-  });
+  const updates = text.replace(/\s+#.*$|^\s*#.*$/gm, "").split(/^updates:[ \t]*$/m)[1] ?? "";
+  const indent = updates.match(/^( *)-\s/m)?.[1] ?? "";
+  const value = (entry, key) => entry.match(new RegExp(`^\\s*${key}:[ \\t]*["']?([^"'\\s]+)`, "m"))?.[1];
+  return updates
+    .split(new RegExp(`^${indent}-\\s`, "m"))
+    .slice(1)
+    .map((entry) => ({
+      ecosystem: value(entry, "package-ecosystem"),
+      directory: value(entry, "directory"),
+      interval: value(entry, "interval"),
+      // `patterns:` (not `exclude-patterns:`) with "*" inline or as a `- "*"` item below it.
+      wildcardGroup: /^\s*patterns:[ \t]*(\[[^\]\n]*["']\*["'][^\]\n]*\]|\n(\s*-.*\n)*?\s*-\s*["']\*["'])/m.test(entry),
+    }));
 }
 
 test("Dependabot config exists and declares version 2", () => {
@@ -68,18 +48,18 @@ test("the Dependabot parser copes with comments and key order", () => {
   const text = [
     "version: 2 # comment",
     "updates:  # comment",
-    "  - directory: \"/\"",
+    '  - directory: "/"',
     "    package-ecosystem: npm # comment",
     "    schedule:",
     "      interval: weekly",
     "    groups:",
     "      all:",
     "        patterns:",
-    "          - \"*\"",
-    "  - package-ecosystem: \"github-actions\"",
+    '          - "*"',
+    '  - package-ecosystem: "github-actions"',
     "    directory: /",
     "    schedule:",
-    "      interval: \"monthly\"",
+    '      interval: "monthly"',
     "",
   ].join("\n");
   expect(updateEntries(text)).toEqual([
@@ -90,14 +70,11 @@ test("the Dependabot parser copes with comments and key order", () => {
 
 test("the Dependabot parser rejects groups without a * pattern", () => {
   const entry = (groups) =>
-    updateEntries(
-      ["updates:", "  - package-ecosystem: npm", "    directory: /", ...groups, ""].join("\n"),
-    )[0];
-  expect(entry(["    groups:", "      all:", "        patterns: []"]).wildcardGroup).toBe(false);
-  expect(entry(["    groups:", "      all:", '        patterns: ["@playwright/*"]']).wildcardGroup).toBe(false);
-  expect(entry(["    groups:", "      all:", '        patterns: ["*"]']).wildcardGroup).toBe(true);
-  expect(
-    entry(["    groups:", "      all:", '        patterns: ["@playwright/*"]', '        exclude-patterns: ["*"]']).wildcardGroup,
-  ).toBe(false);
+    updateEntries(["updates:", "  - package-ecosystem: npm", "    directory: /", ...groups, ""].join("\n"))[0];
+  const group = (...lines) => entry(["    groups:", "      all:", ...lines.map((l) => `        ${l}`)]).wildcardGroup;
+  expect(group("patterns: []")).toBe(false);
+  expect(group('patterns: ["@playwright/*"]')).toBe(false);
+  expect(group('patterns: ["@playwright/*"]', 'exclude-patterns: ["*"]')).toBe(false);
+  expect(group('patterns: ["*"]')).toBe(true);
   expect(entry(["    commit-message:", "      prefix: deps"]).wildcardGroup).toBe(false);
 });
