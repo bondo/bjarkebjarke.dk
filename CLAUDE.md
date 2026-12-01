@@ -54,7 +54,7 @@ records); keep it there rather than copying it here.
   CI must be green before a pull request is ready.
 - `node_modules/`, `test-results/` and `playwright-report/` are git-ignored. Never commit them.
 - `@playwright/test` is pinned to an exact version. Change it only on purpose, and update `package-lock.json` with it.
-  Dependabot opens weekly update pull requests; the owner merges them once CI passes.
+- Dependabot opens weekly update pull requests for npm and GitHub Actions; the owner merges them once CI passes.
 
 ## Tests
 
