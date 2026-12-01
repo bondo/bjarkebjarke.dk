@@ -48,7 +48,8 @@
     }
     .lang button:hover { color: var(--fg); }
     .lang button[aria-pressed="true"] { color: var(--fg); border-color: var(--border); background: var(--card); }
-    h1 { font-size: clamp(2.25rem, 8vw, 4rem); letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; }
+    /* "BjarkeBjarke.dk" is about 9em wide in the widest fonts; size it to the space between the 16px gutters. */
+    h1 { font-size: clamp(1.5rem, calc((100vw - 32px) / 9.5), 4rem); overflow-wrap: break-word; letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; }
     h1 span { color: var(--accent); }
     h2 { margin: 3rem 0 1rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     ul { list-style: none; padding: 0; display: grid; gap: 1rem; }
