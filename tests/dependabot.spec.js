@@ -5,17 +5,45 @@ const { test, expect } = require("@playwright/test");
 
 const configPath = path.join(__dirname, "..", ".github", "dependabot.yml");
 
-// Splits the `updates:` list into one text block per `- package-ecosystem:` entry.
+const indentOf = (line) => line.length - line.trimStart().length;
+const stripComment = (line) => line.replace(/\s+#.*$/, "").replace(/^\s*#.*$/, "");
+const scalar = (value) => value?.trim().replace(/^["']|["']$/g, "");
+
+// The lines nested under the first `key:` line in `lines` (deeper indentation than the key).
+function childLines(lines, key) {
+  const start = lines.findIndex((l) => new RegExp(`^\\s*${key}:`).test(l));
+  if (start < 0) return [];
+  const own = indentOf(lines[start]);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((l) => l.trim() && indentOf(l) <= own);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+// Parses the `updates:` list into one object per entry, using indentation only (no YAML library).
+// List-item dashes are turned into spaces so every key of an entry sits at the same indentation.
 function updateEntries(text) {
-  const updates = text.split(/^updates:\s*$/m)[1] ?? "";
-  return updates
-    .split(/^\s*-\s+(?=package-ecosystem:)/m)
-    .slice(1)
-    .map((block) => ({
-      ecosystem: block.match(/^package-ecosystem:\s*["']?([\w-]+)["']?/)?.[1],
-      directory: block.match(/^\s*directory:\s*["']?([^"'\s#]+)["']?/m)?.[1],
-      interval: block.match(/^\s*schedule:\s*\n\s+interval:\s*["']?(\w+)["']?/m)?.[1],
-    }));
+  const lines = text.split("\n").map(stripComment);
+  const updates = childLines(lines, "updates").filter((l) => l.trim());
+  const itemIndent = updates.length ? indentOf(updates[0]) : 0;
+  const entries = [];
+  for (const line of updates) {
+    if (indentOf(line) === itemIndent && line.trimStart().startsWith("- ")) entries.push([]);
+    entries.at(-1)?.push(indentOf(line) === itemIndent ? line.replace("- ", "  ") : line);
+  }
+  return entries.map((entry) => {
+    const valueIn = (lines, key, indent) =>
+      scalar(lines.find((l) => indentOf(l) === indent && l.trim().startsWith(`${key}:`))?.split(/:(.*)/)[1]);
+    const schedule = childLines(entry, "schedule");
+    const groups = childLines(entry, "groups").join("\n") + "\n";
+    // `patterns: ["*", ...]` inline, or a block list with a `- "*"` item.
+    const wildcard = /patterns:\s*(\[[^\]]*["']\*["'][^\]]*\]|\n(\s*-.*\n)*?\s*-\s*["']\*["'])/;
+    return {
+      ecosystem: valueIn(entry, "package-ecosystem", itemIndent + 2),
+      directory: valueIn(entry, "directory", itemIndent + 2),
+      interval: valueIn(schedule, "interval", schedule.length ? indentOf(schedule[0]) : 0),
+      wildcardGroup: wildcard.test(groups),
+    };
+  });
 }
 
 test("Dependabot config exists and declares version 2", () => {
