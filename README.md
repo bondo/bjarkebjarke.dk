@@ -1,6 +1,6 @@
 # bjarkebjarke.dk
 
-Placeholder front page for [BjarkeBjarke.dk](https://bjarkebjarke.dk), served by GitHub Pages
+Personal site and project list for [BjarkeBjarke.dk](https://bjarkebjarke.dk), served by GitHub Pages
 from the root of the `main` branch.
 
 ## DNS

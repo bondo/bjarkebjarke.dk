@@ -4,29 +4,118 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BjarkeBjarke.dk</title>
-  <meta name="description" content="BjarkeBjarke.dk – kommer snart.">
+  <meta name="description" content="Projekter af Bjarke · Projects by Bjarke: Dungeons and Diagrams, Tally.">
+  <link rel="alternate" hreflang="da" href="https://bjarkebjarke.dk/?lang=da">
+  <link rel="alternate" hreflang="en" href="https://bjarkebjarke.dk/?lang=en">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👋</text></svg>">
+  <script>
+    // Pick the language before first paint: ?lang= wins, then a saved choice, then the browser's language.
+    (function () {
+      var lang = new URLSearchParams(location.search).get("lang");
+      if (lang !== "da" && lang !== "en") {
+        try { lang = localStorage.getItem("lang"); } catch (e) { lang = null; }
+      }
+      if (lang !== "da" && lang !== "en") {
+        lang = /^(da|nb|nn|no|sv)\b/i.test(navigator.language || "") ? "da" : "en";
+      }
+      document.documentElement.lang = lang;
+    })();
+  </script>
   <style>
-    :root { --bg: #f7f5f2; --fg: #1d1d1f; --muted: #6e6e73; --accent: #c2410c; }
+    :root {
+      --bg: #f7f5f2; --fg: #1d1d1f; --muted: #6e6e73; --accent: #c2410c;
+      --card: #ffffff; --border: #e4e0da; --tag: #f0ece6;
+    }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #141414; --fg: #f2f2f2; --muted: #a1a1a6; --accent: #fb923c; }
+      :root {
+        --bg: #141414; --fg: #f2f2f2; --muted: #a1a1a6; --accent: #fb923c;
+        --card: #1e1e1e; --border: #2e2e2e; --tag: #2a2a2a;
+      }
     }
     * { box-sizing: border-box; margin: 0; }
-    html, body { height: 100%; }
     body {
       background: var(--bg); color: var(--fg);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      display: grid; place-items: center; padding: 16px; text-align: center;
+      line-height: 1.5; padding: 16px;
     }
-    h1 { font-size: clamp(2.25rem, 8vw, 4.5rem); letter-spacing: -0.03em; font-weight: 800; }
+    html[lang="da"] [lang="en"], html[lang="en"] [lang="da"] { display: none; }
+    main { max-width: 42rem; margin: 0 auto; padding: clamp(1.5rem, 7vw, 4.5rem) 0; }
+    .lang { display: flex; justify-content: flex-end; gap: 0.25rem; margin-bottom: 1.5rem; }
+    .lang button {
+      font: inherit; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em;
+      color: var(--muted); background: none; border: 1px solid transparent; border-radius: 999px;
+      padding: 0.15rem 0.65rem; cursor: pointer;
+    }
+    .lang button:hover { color: var(--fg); }
+    .lang button[aria-pressed="true"] { color: var(--fg); border-color: var(--border); background: var(--card); }
+    h1 { font-size: clamp(2.25rem, 8vw, 4rem); letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; }
     h1 span { color: var(--accent); }
-    p { margin-top: 1rem; color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.25rem); }
+    h2 { margin: 3rem 0 1rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    ul { list-style: none; padding: 0; display: grid; gap: 1rem; }
+    li {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.25rem 1.25rem 1.1rem;
+    }
+    h3 { font-size: 1.2rem; }
+    h3 a { color: inherit; text-decoration: none; }
+    h3 a:hover { color: var(--accent); }
+    li p { margin-top: 0.35rem; color: var(--muted); }
+    .tags { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.8rem; }
+    .tags span { background: var(--tag); border-radius: 999px; padding: 0.1rem 0.6rem; }
+    .links { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.95rem; }
+    .links a { color: var(--accent); }
   </style>
 </head>
 <body>
   <main>
+    <nav class="lang" aria-label="Sprog / Language">
+      <button type="button" data-set-lang="da">DA</button>
+      <button type="button" data-set-lang="en">EN</button>
+    </nav>
+
     <h1>Bjarke<span>Bjarke</span>.dk</h1>
-    <p>Kommer snart &middot; Coming soon</p>
+
+    <h2><span lang="da">Projekter</span><span lang="en">Projects</span></h2>
+    <ul>
+      <li>
+        <h3><a href="https://dnd.bjarkebjarke.dk">Dungeons and Diagrams</a></h3>
+        <p lang="da">En Rust-udgave af logikpuslespillet Dungeons and Diagrams med egen banegenerator og løser.
+          Kan spilles i browseren, på computeren og på Android.</p>
+        <p lang="en">A Rust version of the Dungeons and Diagrams logic puzzle, with its own level generator and solver.
+          Plays in the browser, on desktop and on Android.</p>
+        <div class="tags"><span>Rust</span><span>Bevy</span><span>WebAssembly</span></div>
+        <div class="links">
+          <a href="https://dnd.bjarkebjarke.dk"><span lang="da">Spil i browseren</span><span lang="en">Play in the browser</span></a>
+          <a href="https://github.com/bondo/dnd-rs"><span lang="da">Kildekode</span><span lang="en">Source</span></a>
+        </div>
+      </li>
+      <li>
+        <h3><a href="https://tally.bjarkebjarke.dk">Tally</a></h3>
+        <p lang="da">Delte husholdningslister til Android, på dansk og engelsk.</p>
+        <p lang="en">Shared household lists for Android, in English and Danish.</p>
+        <div class="tags"><span>Kotlin</span><span>Jetpack Compose</span><span>Firebase</span></div>
+        <div class="links">
+          <a href="https://tally.bjarkebjarke.dk">tally.bjarkebjarke.dk</a>
+          <a href="https://github.com/bondo/tally"><span lang="da">Kildekode</span><span lang="en">Source</span></a>
+        </div>
+      </li>
+    </ul>
   </main>
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll("[data-set-lang]");
+      function show(lang) {
+        document.documentElement.lang = lang;
+        buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)); });
+      }
+      buttons.forEach(function (b) {
+        b.addEventListener("click", function () {
+          show(b.dataset.setLang);
+          try { localStorage.setItem("lang", b.dataset.setLang); } catch (e) {}
+        });
+      });
+      show(document.documentElement.lang);
+    })();
+  </script>
 </body>
 </html>
