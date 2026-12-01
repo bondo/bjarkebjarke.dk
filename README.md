@@ -12,3 +12,15 @@ Point the domain at GitHub Pages:
 - `www`: `CNAME` to `bondo.github.io`
 
 Then enable "Enforce HTTPS" under Settings → Pages.
+
+## Tests
+
+Browser tests (Playwright) check language selection and the DA/EN toggle, that every Danish text has an
+English counterpart, the project links, and that the page never scrolls sideways on narrow screens.
+They run in GitHub Actions on every push to `main` and every pull request.
+
+```sh
+npm ci
+npx playwright install chromium   # first time only
+npm test
+```
