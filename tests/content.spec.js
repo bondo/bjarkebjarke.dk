@@ -67,14 +67,21 @@ test("page has a title, description and no console errors", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+// Fonts differ between machines (system-ui is Inter on some, DejaVu Sans on Ubuntu CI), so check the
+// layout with the default font and with wide fallbacks too.
+const fonts = [null, "DejaVu Sans", "monospace"];
+
 for (const width of [320, 390, 768, 1280]) {
   for (const lang of ["da", "en"]) {
-    test(`no horizontal scroll at ${width}px (${lang})`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(`/?lang=${lang}`);
-      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(scrollWidth).toBeLessThanOrEqual(width);
-    });
+    for (const font of fonts) {
+      test(`no horizontal scroll at ${width}px (${lang}, ${font ?? "default font"})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/?lang=${lang}`);
+        if (font) await page.addStyleTag({ content: `body { font-family: ${font} !important; }` });
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(scrollWidth).toBeLessThanOrEqual(width);
+      });
+    }
   }
 }
 
